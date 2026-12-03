@@ -1,11 +1,15 @@
 (function () {
 "use strict";
 // Alunos Page Script
+if (!document.getElementById('alunoForm')) return;
 
 async function carregarAlunos() {
+    const tbody = document.getElementById('alunosList');
+    if (!tbody) return;
+
     try {
         const alunos = await AlunoAPI.getAll();
-        const tbody = document.getElementById('alunosList');
+        if (!tbody.isConnected) return;
         tbody.innerHTML = '';
         
         if (alunos.length === 0) {
@@ -37,12 +41,16 @@ async function carregarAlunos() {
             tbody.appendChild(tr);
         }
     } catch (error) {
+        if (!tbody.isConnected) return;
         showAlert('Erro ao carregar alunos: ' + error.message, 'error');
     }
 }
 
 async function buscarAlunos() {
-    const termo = document.getElementById('searchAluno').value;
+    const campo = document.getElementById('searchAluno');
+    const tbody = document.getElementById('alunosList');
+    if (!campo || !tbody) return;
+    const termo = campo.value;
     if (!termo) {
         carregarAlunos();
         return;
@@ -50,7 +58,7 @@ async function buscarAlunos() {
     
     try {
         const alunos = await AlunoAPI.search(termo);
-        const tbody = document.getElementById('alunosList');
+        if (!tbody.isConnected) return;
         tbody.innerHTML = '';
         
         for (const aluno of alunos) {
@@ -71,6 +79,7 @@ async function buscarAlunos() {
             tbody.appendChild(tr);
         }
     } catch (error) {
+        if (!tbody.isConnected) return;
         showAlert('Erro na busca: ' + error.message, 'error');
     }
 }
