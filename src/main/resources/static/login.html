@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Entrar · Sistema IBA</title>
+    <style>
+        * {box-sizing:border-box}
+        body {margin:0; min-height:100vh; padding:24px; display:grid; place-items:center;
+              background:#eef4f0; color:#142e23; font:16px/1.5 system-ui,sans-serif}
+        main {width:min(100%,400px); padding:clamp(22px,6vw,38px); background:white; border-radius:16px;
+              box-shadow:0 12px 45px #163b2b14; border-top:5px solid #1a472a}
+        header {font-size:.82rem; color:#2d6a4f; font-weight:700; letter-spacing:.04em}
+        h1 {font-size:1.65rem; line-height:1.2; margin:12px 0 26px}
+        label {display:block; font-size:.9rem; margin:16px 0 5px; font-weight:600}
+        input,button {width:100%; border:1px solid #a6bbae; border-radius:7px; font:inherit; padding:11px}
+        button {background:#1a472a; color:white; cursor:pointer; margin-top:22px; font-weight:600; border:none}
+        button:disabled {opacity:.55}
+        :focus-visible {outline:3px solid #81bc9a; outline-offset:2px}
+        p {font-size:.86rem; margin:18px 0 0; color:#405f51}
+        #aviso {color:#942425}
+        #aviso:empty {display:none}
+    </style>
+    <script defer src="/js/login.js"></script>
+</head>
+<body>
+<main>
+    <header>IBA · Instituto Bíblico de Anápolis</header>
+    <h1>Gestão acadêmica</h1>
+    <form method="post" action="/login">
+        <input type="hidden" name="_csrf" id="csrf">
+        <label for="usuario">Usuário</label>
+        <input id="usuario" name="username" required autocomplete="username" autofocus>
+        <label for="senha">Senha</label>
+        <input id="senha" name="password" type="password" required autocomplete="current-password">
+        <p role="alert" id="aviso"></p>
+        <button disabled>Entrar</button>
+    </form>
+    <p>Acesso restrito à equipe autorizada. Encerre a sessão ao terminar.</p>
+    <noscript>Ative o JavaScript para usar o sistema.</noscript>
+</main>
+</body>
+</html>

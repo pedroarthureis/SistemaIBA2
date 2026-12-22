@@ -4,6 +4,8 @@ import com.iba.dto.ProfessorDTO;
 import com.iba.model.ProfessorModel;
 import com.iba.repository.ProfessorRepository;
 import lombok.RequiredArgsConstructor;
+import com.iba.validation.Documento;
+import com.iba.audit.AuditEvents;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
@@ -16,10 +18,22 @@ public class ProfessorService {
 
     private final ProfessorRepository professorRepository;
 
-    private ProfessorDTO toDTO(ProfessorModel professor) {
+    private ProfessorDTO resumo(ProfessorModel professor) {
         ProfessorDTO dto = new ProfessorDTO();
         dto.setId(professor.getId());
         dto.setNome(professor.getNome());
+        dto.setStatus(professor.getStatus().name());
+        dto.setDocumentoMascarado(Documento.mascara(professor.getTipoDocumento(), professor.getCpf(), professor.getNumeroDocumento()));
+        dto.setArea(professor.getArea());
+        return dto;
+    }
+
+    private ProfessorDTO toDTO(ProfessorModel professor) {
+        ProfessorDTO dto = resumo(professor);
+        String tipo = professor.getTipoDocumento();
+        dto.setTipoDocumento(tipo);
+        dto.setNacionalidade(tipo == null ? null : "CPF".equals(tipo) ? "BRASILEIRA" : "ESTRANGEIRA");
+        dto.setNumeroDocumento(professor.getNumeroDocumento());
         dto.setCpf(professor.getCpf());
         dto.setRg(professor.getRg());
         dto.setEmail(professor.getEmail());
@@ -36,31 +50,40 @@ public class ProfessorService {
         dto.setArea(professor.getArea());
         dto.setEspecializacao(professor.getEspecializacao());
         dto.setDataContratacao(professor.getDataContratacao());
-        dto.setStatus(professor.getStatus().toString());
         return dto;
     }
 
+    @Transactional(readOnly = true)
     public List<ProfessorDTO> findAll() {
         return professorRepository.findAll().stream()
-                .map(this::toDTO)
+                .map(this::resumo)
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public ProfessorDTO findById(Long id) {
         ProfessorModel professor = professorRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Professor não encontrado"));
         return toDTO(professor);
     }
 
+    private void identificar(ProfessorModel pessoa, ProfessorDTO dados) {
+        Documento doc = Documento.validar(dados.getNacionalidade(), dados.getTipoDocumento(),
+                dados.getCpf(), dados.getNumeroDocumento());
+        boolean duplicado = doc.cpf() != null
+                ? professorRepository.cpfEmUso(doc.cpf(), pessoa.getId())
+                : professorRepository.estrangeiroEmUso(doc.tipo(), doc.numero(), pessoa.getId());
+        if (duplicado) throw new IllegalArgumentException("Documento já cadastrado.");
+        pessoa.setTipoDocumento(doc.tipo());
+        pessoa.setCpf(doc.cpf());
+        pessoa.setNumeroDocumento(doc.estrangeiro());
+    }
+
     @Transactional
     public ProfessorDTO create(ProfessorDTO professorDTO) {
-        if (professorRepository.existsByCpf(professorDTO.getCpf())) {
-            throw new RuntimeException("Já existe um professor com este CPF");
-        }
-
         ProfessorModel professor = new ProfessorModel();
         professor.setNome(professorDTO.getNome());
-        professor.setCpf(professorDTO.getCpf());
+        identificar(professor, professorDTO);
         professor.setRg(professorDTO.getRg());
         professor.setEmail(professorDTO.getEmail());
         professor.setTelefone(professorDTO.getTelefone());
@@ -78,6 +101,7 @@ public class ProfessorService {
         professor.setStatus(ProfessorModel.StatusProfessor.ATIVO);
 
         ProfessorModel saved = professorRepository.save(professor);
+        AuditEvents.afterCommit("CREATE", "professor", saved.getId());
         return toDTO(saved);
     }
 
@@ -87,7 +111,7 @@ public class ProfessorService {
                 .orElseThrow(() -> new RuntimeException("Professor não encontrado"));
 
         if (professorDTO.getNome() != null) professor.setNome(professorDTO.getNome());
-        if (professorDTO.getCpf() != null) professor.setCpf(professorDTO.getCpf());
+        identificar(professor, professorDTO);
         if (professorDTO.getRg() != null) professor.setRg(professorDTO.getRg());
         if (professorDTO.getEmail() != null) professor.setEmail(professorDTO.getEmail());
         if (professorDTO.getTelefone() != null) professor.setTelefone(professorDTO.getTelefone());
@@ -104,6 +128,7 @@ public class ProfessorService {
         if (professorDTO.getStatus() != null) professor.setStatus(ProfessorModel.StatusProfessor.valueOf(professorDTO.getStatus()));
 
         ProfessorModel saved = professorRepository.save(professor);
+        AuditEvents.afterCommit("UPDATE", "professor", saved.getId());
         return toDTO(saved);
     }
 
@@ -113,5 +138,6 @@ public class ProfessorService {
             throw new RuntimeException("Professor não encontrado");
         }
         professorRepository.deleteById(id);
+        AuditEvents.afterCommit("DELETE", "professor", id);
     }
 }

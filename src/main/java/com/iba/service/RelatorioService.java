@@ -1,6 +1,7 @@
 package com.iba.service;
 
 import com.iba.dto.RelatorioDTO;
+import com.iba.dto.IndicadoresDTO;
 import com.iba.model.AlunoModel;
 import com.iba.model.CursoModel;
 import com.iba.model.MatriculaModel;
@@ -22,6 +23,11 @@ public class RelatorioService {
     private final CursoRepository cursoRepository;
     private final MatriculaRepository matriculaRepository;
     private final NotaRepository notaRepository;
+
+    @Transactional(readOnly = true)
+    public List<IndicadoresDTO> indicadoresPorPeriodo() {
+        return matriculaRepository.indicadoresPorPeriodo();
+    }
 
     @Transactional(readOnly = true)
     public RelatorioDTO gerarBoletim(Long alunoId) {

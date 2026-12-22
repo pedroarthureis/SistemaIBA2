@@ -1,21 +1,22 @@
-// ============================================
-// API CONFIGURATION
-// ============================================
+const API_BASE_URL = '/api';
 
-// 🔥 DETECTA O AMBIENTE AUTOMATICAMENTE
-const API_BASE_URL = (() => {
-    // Se não for localhost, está em produção (Render)
-    if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-        // No Render, o backend está no mesmo domínio
-        return `${window.location.origin}/api`;
+async function csrf() {
+    const resposta = await fetch('/auth/csrf', {cache: 'no-store'});
+    if (!resposta.ok) throw new Error('Não foi possível validar a sessão.');
+    return resposta.text();
+}
+
+async function sair() {
+    try {
+        const resposta = await fetch('/logout', {method: 'POST', headers: {'X-CSRF-TOKEN': await csrf()}});
+        if (!resposta.ok) throw new Error();
+        sessionStorage.removeItem('matriculaSelecionadaId');
+        window.location.replace('/login.html');
+    } catch {
+        showAlert('Não foi possível encerrar a sessão. Tente novamente.', 'error');
     }
-    // Desenvolvimento local
-    return 'http://localhost:8181/api';
-})();
+}
 
-
-
-// Helper para fazer requisições
 async function apiRequest(endpoint, method = 'GET', data = null) {
     const options = {
         method: method,
@@ -23,42 +24,43 @@ async function apiRequest(endpoint, method = 'GET', data = null) {
             'Content-Type': 'application/json',
         }
     };
-    
+
     if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase())) {
-        options.headers['X-IBA-Request'] = '1';
+        options.headers['X-CSRF-TOKEN'] = await csrf();
     }
 
     if (data) {
         options.body = JSON.stringify(data);
     }
-    
-    try {
-        const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
-        
-        if (!response.ok) {
-            const raw = await response.text();
-            let errorMessage = `Erro HTTP ${response.status}`;
-            if (raw) {
-                try {
-                    const parsed = JSON.parse(raw);
-                    if (typeof parsed.message === 'string') errorMessage = parsed.message;
-                } catch (_) {
-                    // Mensagens não JSON não devem injetar HTML no alerta.
-                    errorMessage = raw.slice(0, 250);
-                }
-            }
-            throw new Error(errorMessage);
-        }
-        
-        if (method === 'DELETE' || response.status === 204) {
-            return null;
-        }
-        
-        return await response.json();
-    } catch (error) {
-        console.error(`API Error (${endpoint}):`, error);
-        throw error;
+
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
+
+    if (response.status === 401) {
+        window.location.replace('/login.html?expirou');
+        throw new Error('Sessão expirada.');
     }
+    if (response.status === 403) throw new Error('Acesso recusado. Recarregue a página e confira a origem configurada.');
+    if (!response.ok) {
+        const raw = await response.text();
+        let errorMessage = `Erro HTTP ${response.status}`;
+        if (raw) {
+            try {
+                const parsed = JSON.parse(raw);
+                if (typeof parsed.message === 'string') errorMessage = parsed.message;
+            } catch (_) {
+                // Mensagens não JSON não devem injetar HTML no alerta.
+                errorMessage = raw.slice(0, 250);
+            }
+        }
+        throw new Error(errorMessage);
+    }
+
+    if (method === 'DELETE' || response.status === 204) {
+        return null;
+    }
+
+    return await response.json();
+
 }
 
 // ============================================
@@ -157,6 +159,7 @@ const DashboardAPI = {
 // RELATÓRIOS API
 // ============================================
 const RelatorioAPI = {
+    getIndicadores: () => apiRequest('/relatorios/indicadores'),
     getBoletim: (alunoId) => apiRequest(`/relatorios/boletim/${alunoId}`),
     getRendimentoCursos: () => apiRequest('/relatorios/rendimento-cursos'),
     getTaxaAprovacao: () => apiRequest('/relatorios/taxa-aprovacao')

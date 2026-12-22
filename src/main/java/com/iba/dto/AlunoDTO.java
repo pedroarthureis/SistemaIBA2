@@ -6,13 +6,19 @@ import lombok.AllArgsConstructor;
 import java.time.LocalDate;
 
 @Data
+@lombok.ToString(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class AlunoDTO {
+    @lombok.ToString.Include
     private Long id;
     private String matricula;
     private String nome;
     private String cpf;
+    private String nacionalidade;
+    private String tipoDocumento;
+    private String numeroDocumento;
+    private String documentoMascarado;
     private String rg;
     private String email;
     private String telefone;

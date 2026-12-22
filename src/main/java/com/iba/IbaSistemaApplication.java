@@ -2,34 +2,18 @@ package com.iba;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-
 import io.github.cdimascio.dotenv.Dotenv;
+import java.util.List;
 
 @SpringBootApplication
 public class IbaSistemaApplication {
-
     public static void main(String[] args) {
-
-        try {
-            // Tenta carregar .env (apenas para desenvolvimento local)
-            Dotenv dotenv = Dotenv.configure()
-                    .ignoreIfMissing()
-                    .load();
-
-            // Só define as propriedades se o .env existir
-            if (dotenv != null) {
-                System.setProperty("DB_USER", dotenv.get("DB_USER"));
-                System.setProperty("DB_PASSWORD", dotenv.get("DB_PASSWORD"));
-                System.setProperty("DB_URL", dotenv.get("DB_URL"));
-                System.out.println("✅ .env carregado com sucesso (modo desenvolvimento)");
-            } else {
-                System.out.println("ℹ️ .env não encontrado, usando variáveis de ambiente do sistema (modo produção)");
-            }
-        } catch (Exception e) {
-            // No Render, usa as variáveis de ambiente do sistema
-            System.out.println("ℹ️ .env não encontrado, usando variáveis de ambiente do sistema (modo produção)");
+        Dotenv env = Dotenv.configure().ignoreIfMissing().load();
+        for (String key : List.of("DB_USER", "DB_PASSWORD", "DB_URL", "IBA_ADMIN_USER",
+                "IBA_ADMIN_PASSWORD", "IBA_PUBLIC_ORIGIN")) {
+            String value = env.get(key);
+            if (value != null && System.getProperty(key) == null) System.setProperty(key, value);
         }
-
         SpringApplication.run(IbaSistemaApplication.class, args);
     }
 }

@@ -41,6 +41,7 @@ for (const operacao of ['carregarAlunos', 'buscarAlunos']) {
           return id === 'alunosList' ? tbody : campo;
         }
       },
+      montarDocumento: () => ({}),
       AlunoAPI: api,
       showAlert: mensagem => alertas.push(mensagem)
     });

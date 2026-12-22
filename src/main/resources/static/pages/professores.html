@@ -8,8 +8,27 @@
             <input type="text" id="nome" required>
         </div>
         <div class="form-group">
-            <label class="required">CPF</label>
-            <input type="text" id="cpf" data-mask="cpf" required>
+            <label class="required" for="nacionalidade">Nacionalidade</label>
+            <select id="nacionalidade" required>
+                <option value="BRASILEIRA">Brasileira</option>
+                <option value="ESTRANGEIRA">Estrangeira</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="required" for="cpf">CPF</label>
+            <input id="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" required autocomplete="off">
+        </div>
+        <div class="form-group" hidden>
+            <label class="required" for="tipoDocumento">Documento estrangeiro</label>
+            <select id="tipoDocumento" disabled>
+                <option value="">Selecione o documento</option>
+                <option value="PASSAPORTE">Passaporte</option>
+                <option value="RNE">RNE</option>
+            </select>
+        </div>
+        <div class="form-group" hidden>
+            <label class="required" for="numeroDocumento">Número do documento</label>
+            <input type="text" id="numeroDocumento" maxlength="40" disabled autocomplete="off">
         </div>
         <div class="form-group">
             <label>RG</label>
@@ -72,6 +91,12 @@
             <label>DATA CONTRATAÇÃO</label>
             <input type="date" id="dataContratacao">
         </div>
+        <details class="aviso-dados">
+            <summary>Como o IBA usa os dados deste cadastro</summary>
+            <p>A equipe autorizada usa os dados para identificar a pessoa, manter registros acadêmicos e fazer contato.
+            Preencha apenas os campos necessários. A consulta de endereço envia o CEP ao ViaCEP quando você clica em Buscar.
+            Para solicitar acesso ou correção dos dados, procure a secretaria do IBA.</p>
+        </details>
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">
                 <i class="fas fa-save"></i> Salvar Professor
@@ -98,7 +123,7 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>ID</th><th>Nome</th><th>CPF</th><th>Área</th><th>Status</th><th>Ações</th>
+                    <th>ID</th><th>Nome</th><th>Documento</th><th>Área</th><th>Status</th><th>Ações</th>
                 </tr>
             </thead>
             <tbody id="professoresList"></tbody>
