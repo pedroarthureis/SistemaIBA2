@@ -1,6 +1,8 @@
 package com.iba.controller;
 
 import com.iba.dto.RelatorioDTO;
+import com.iba.dto.IndicadoresDTO;
+import java.util.List;
 import com.iba.service.RelatorioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +14,11 @@ import org.springframework.web.bind.annotation.*;
 public class RelatorioController {
 
     private final RelatorioService service;
+
+    @GetMapping("/indicadores")
+    public List<IndicadoresDTO> indicadores() {
+        return service.indicadoresPorPeriodo();
+    }
 
     @GetMapping("/boletim/{alunoId}")
     public ResponseEntity<RelatorioDTO> gerarBoletim(@PathVariable Long alunoId) {

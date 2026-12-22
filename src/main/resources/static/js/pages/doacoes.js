@@ -20,7 +20,7 @@ async function carregarDoacoes() {
             
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td><strong>${escapeHtml(doacao.nomeDoador)}</strong><br><small>${escapeHtml(doacao.email || '')}</small></td>
+                <td><strong>${escapeHtml(doacao.nomeDoador)}</strong></td>
                 <td>${escapeHtml(doacao.tipoDescricao)}</td>
                 <td>${escapeHtml(valorItem)}</td>
                 <td>${escapeHtml(doacao.dataFormatada)}</td>

@@ -44,9 +44,17 @@ public class DoacaoService {
         return dto;
     }
 
+    private DoacaoDTO resumo(DoacaoModel doacao) {
+        DoacaoDTO dto = toDTO(doacao);
+        dto.setEmail(null);
+        dto.setTelefone(null);
+        dto.setObservacoes(null);
+        return dto;
+    }
+
     public List<DoacaoDTO> findAll() {
         return doacaoRepository.findAll().stream()
-                .map(this::toDTO)
+                .map(this::resumo)
                 .collect(Collectors.toList());
     }
 
@@ -58,13 +66,13 @@ public class DoacaoService {
 
     public List<DoacaoDTO> findByStatus(String status) {
         return doacaoRepository.findByStatus(DoacaoModel.StatusDoacao.valueOf(status)).stream()
-                .map(this::toDTO)
+                .map(this::resumo)
                 .collect(Collectors.toList());
     }
 
     public List<DoacaoDTO> findByPeriodo(LocalDate inicio, LocalDate fim) {
         return doacaoRepository.findByDataDoacaoBetween(inicio, fim).stream()
-                .map(this::toDTO)
+                .map(this::resumo)
                 .collect(Collectors.toList());
     }
 
@@ -149,7 +157,7 @@ public class DoacaoService {
         dashboard.setUltimasDoacoes(doacaoRepository.findAll().stream()
                 .sorted((a, b) -> b.getDataDoacao().compareTo(a.getDataDoacao()))
                 .limit(5)
-                .map(this::toDTO)
+                .map(this::resumo)
                 .collect(Collectors.toList()));
         
         return dashboard;

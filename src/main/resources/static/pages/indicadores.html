@@ -1,0 +1,52 @@
+<div id="indicadores">
+    <section class="content-panel filtros-ind" aria-label="Filtros">
+        <div class="form-group">
+            <label for="indCurso">Curso</label>
+            <select id="indCurso" disabled><option value="">Todos os cursos</option></select>
+        </div>
+        <div class="form-group">
+            <label for="indAno">Ano</label>
+            <select id="indAno" disabled><option value="">Todos os anos</option></select>
+        </div>
+        <div class="form-group">
+            <label for="indSemestre">Semestre</label>
+            <select id="indSemestre" disabled>
+                <option value="">Ambos</option><option value="1">1º semestre</option><option value="2">2º semestre</option>
+            </select>
+        </div>
+        <button id="indLimpar" class="btn btn-outline" type="button" disabled>Limpar filtros</button>
+    </section>
+    <p id="indAviso" class="content-panel" role="status">Carregando indicadores…</p>
+    <div id="indPainel" hidden>
+        <section class="content-panel">
+            <div class="ind-resumo">
+                <div><span>Matrículas</span><strong id="indTotal"></strong></div>
+                <div><span>Cursando</span><strong id="indCursando"></strong></div>
+                <div><span>Trancadas</span><strong id="indTrancadas"></strong></div>
+                <div><span>Concluídas</span><strong id="indConcluidas"></strong></div>
+                <div><span>Aprovação</span><strong id="indTaxa"></strong></div>
+            </div>
+            <p id="indLeitura"></p>
+        </section>
+        <section class="content-panel">
+            <div class="panel-header"><h3>Aprovação por período</h3></div>
+            <div id="indGrafico"></div>
+            <p class="form-hint">A barra mostra a proporção de aprovações entre as matrículas concluídas. Cada matrícula conta uma vez no seu período, mesmo quando o aluno cursa várias matérias.</p>
+        </section>
+        <section class="content-panel">
+            <div class="panel-header">
+                <h3>Resultados por curso</h3>
+                <button type="button" id="indCsv" class="btn btn-primary btn-sm">Exportar CSV</button>
+            </div>
+            <div class="table-container" tabindex="0" role="region" aria-label="Tabela de resultados por curso">
+                <table id="indTabela" class="data-table">
+                    <thead><tr>
+                        <th>Curso</th><th>Período</th><th>Total</th><th>Cursando</th><th>Trancadas</th>
+                        <th>Aprovadas</th><th>Reprovadas</th><th>Sem situação</th><th>Aprovação</th>
+                    </tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>

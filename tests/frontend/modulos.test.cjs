@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const base = path.join(__dirname, '../../src/main/resources/static/js/pages');
-const pages = ['dashboard', 'alunos', 'cursos', 'materias', 'professores', 'matriculas', 'notas', 'doacoes'];
+const pages = ['dashboard', 'alunos', 'cursos', 'materias', 'professores', 'matriculas', 'notas', 'indicadores', 'doacoes'];
 
 test('todas as paginas possuem escopo isolado para evitar redeclaracao global', () => {
   pages.forEach(page => {

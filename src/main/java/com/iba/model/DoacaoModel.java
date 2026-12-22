@@ -10,12 +10,14 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "doacao")
 @Data
+@lombok.ToString(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class DoacaoModel {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @lombok.ToString.Include
     private Long id;
 
     @Column(nullable = false)

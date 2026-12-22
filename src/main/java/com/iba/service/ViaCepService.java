@@ -45,8 +45,11 @@ public class ViaCepService {
             endereco.put("complemento", json.has("complemento") && !json.get("complemento").isNull() ? json.get("complemento").asText() : "");
             
             return endereco;
-        } catch (Exception e) {
-            throw new RuntimeException("Erro ao buscar CEP: " + e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Consulta de CEP interrompida.");
+        } catch (java.io.IOException e) {
+            throw new RuntimeException("Serviço de consulta de CEP indisponível.");
         }
     }
 }

@@ -1,34 +1,17 @@
-FROM eclipse-temurin:17-jdk-alpine
-
-# Instalar curl para healthcheck
-RUN apk add --no-cache curl
-
-# Definir diretório de trabalho
+FROM eclipse-temurin:17-jdk-alpine AS build
 WORKDIR /app
-
-# Copiar o Maven wrapper e o pom.xml
-COPY mvnw .
+COPY mvnw pom.xml ./
 COPY .mvn .mvn
-COPY pom.xml .
-
-# 🔥 DAR PERMISSÃO DE EXECUÇÃO PARA O MVNW
-RUN chmod +x mvnw
-
-# Baixar dependências (cache para builds futuros)
-RUN ./mvnw dependency:go-offline -B
-
-# Copiar o código fonte
+RUN chmod +x mvnw && ./mvnw --batch-mode dependency:go-offline
 COPY src src
+RUN ./mvnw --batch-mode verify
 
-# Build da aplicação
-RUN ./mvnw package -DskipTests
-
-# Expor a porta
+FROM eclipse-temurin:17-jre-alpine
+RUN apk add --no-cache curl && addgroup -S iba && adduser -S -G iba iba
+WORKDIR /app
+COPY --from=build /app/target/SistemaIBA-*.jar /app/iba.jar
+USER iba
 EXPOSE 8181
-
-# Healthcheck
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD curl -fsS "http://127.0.0.1:${PORT:-8181}/" >/dev/null || exit 1
-
-# Comando para rodar a aplicação
-ENTRYPOINT ["java", "-jar", "target/SistemaIBA-0.0.1-SNAPSHOT.jar"]
+  CMD curl -fsS "http://127.0.0.1:${PORT:-8181}/healthz" | grep -qx ok || exit 1
+ENTRYPOINT ["java", "-jar", "/app/iba.jar"]

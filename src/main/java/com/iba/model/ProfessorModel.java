@@ -8,21 +8,35 @@ import java.time.LocalDate;
 import java.time.Period;
 
 @Entity
-@Table(name = "professor")
+@Table(name = "professor", uniqueConstraints = @UniqueConstraint(
+    name = "uk_professor_estrangeiro", columnNames = {"tipo_documento", "numero_documento"}))
 @Data
+@lombok.ToString(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProfessorModel {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @lombok.ToString.Include
     private Long id;
 
     @Column(nullable = false)
     private String nome;
 
-    @Column(nullable = false, unique = true)
+    @Column(unique = true)
     private String cpf;
+
+    @Column(name = "tipo_documento", length = 10)
+    private String tipoDocumento;
+
+    @Column(name = "numero_documento", length = 30)
+    private String numeroDocumento;
+
+    // Os cadastros legados só tinham CPF. Sem documento, exigimos regularização ao editar.
+    public String getTipoDocumento() {
+        return tipoDocumento == null && cpf != null && !cpf.isBlank() ? "CPF" : tipoDocumento;
+    }
 
     private String rg;
     

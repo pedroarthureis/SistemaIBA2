@@ -6,9 +6,11 @@ import lombok.AllArgsConstructor;
 import java.time.LocalDate;
 
 @Data
+@lombok.ToString(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class DoacaoDTO {
+    @lombok.ToString.Include
     private Long id;
     private String nomeDoador;
     private String email;

@@ -3,9 +3,11 @@ package com.iba.service;
 import com.iba.dto.AlunoDTO;
 import com.iba.dto.CursoDTO;
 import com.iba.model.AlunoModel;
-import com.iba.model.MatriculaModel;  // ← ADICIONAR ESTE IMPORT
+import com.iba.model.MatriculaModel;
 import com.iba.repository.AlunoRepository;
 import lombok.RequiredArgsConstructor;
+import com.iba.validation.Documento;
+import com.iba.audit.AuditEvents;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
@@ -17,13 +19,34 @@ import java.util.stream.Collectors;
 public class AlunoService {
 
     private final AlunoRepository alunoRepository;
-    // private final CursoRepository cursoRepository; // REMOVER - não precisa mais
 
-    private AlunoDTO toDTO(AlunoModel aluno) {
+    private AlunoDTO resumo(AlunoModel aluno) {
         AlunoDTO dto = new AlunoDTO();
         dto.setId(aluno.getId());
         dto.setMatricula(aluno.getMatricula());
         dto.setNome(aluno.getNome());
+        dto.setStatus(aluno.getStatus().name());
+        dto.setDocumentoMascarado(Documento.mascara(aluno.getTipoDocumento(), aluno.getCpf(), aluno.getNumeroDocumento()));
+        dto.setTotalMatriculas(aluno.getMatriculas() == null ? 0 : aluno.getMatriculas().size());
+        if (aluno.getMatriculas() != null) {
+            aluno.getMatriculas().stream()
+                .filter(m -> m.getStatus() == MatriculaModel.StatusMatricula.CURSANDO)
+                .findFirst().ifPresent(m -> {
+                    CursoDTO curso = new CursoDTO();
+                    curso.setId(m.getCurso().getId());
+                    curso.setNome(m.getCurso().getNome());
+                    dto.setCursoAtual(curso);
+                });
+        }
+        return dto;
+    }
+
+    private AlunoDTO toDTO(AlunoModel aluno) {
+        AlunoDTO dto = resumo(aluno);
+        String tipo = aluno.getTipoDocumento();
+        dto.setTipoDocumento(tipo);
+        dto.setNacionalidade(tipo == null ? null : "CPF".equals(tipo) ? "BRASILEIRA" : "ESTRANGEIRA");
+        dto.setNumeroDocumento(aluno.getNumeroDocumento());
         dto.setCpf(aluno.getCpf());
         dto.setRg(aluno.getRg());
         dto.setEmail(aluno.getEmail());
@@ -41,34 +64,6 @@ public class AlunoService {
         dto.setNomePai(aluno.getNomePai());
         dto.setNomeMae(aluno.getNomeMae());
         dto.setDataCadastro(aluno.getDataCadastro());
-        dto.setStatus(aluno.getStatus().toString());
-        
-        // Calcular média geral de todas as matrículas
-        if (aluno.getMatriculas() != null && !aluno.getMatriculas().isEmpty()) {
-            double mediaTotal = aluno.getMatriculas().stream()
-                    .mapToDouble(m -> m.getMediaFinal() != null ? m.getMediaFinal() : 0.0)
-                    .average()
-                    .orElse(0.0);
-  // No toDTO(), remover:
-// dto.setMediaGeral(mediaTotal);
-            dto.setTotalMatriculas(aluno.getMatriculas().size());
-            
-            // Buscar curso da última matrícula ativa
-            aluno.getMatriculas().stream()
-                .filter(m -> m.getStatus() == MatriculaModel.StatusMatricula.CURSANDO)
-                .findFirst()
-                .ifPresent(m -> {
-                    CursoDTO cursoDTO = new CursoDTO();
-                    cursoDTO.setId(m.getCurso().getId());
-                    cursoDTO.setNome(m.getCurso().getNome());
-                    dto.setCursoAtual(cursoDTO);
-                });
-        } else {
-// No toDTO(), remover:
-// dto.setMediaGeral(mediaTotal);
-            dto.setTotalMatriculas(0);
-        }
-        
         return dto;
     }
 
@@ -79,42 +74,45 @@ public class AlunoService {
         return "IBA" + ano + sequencial;
     }
 
+    @Transactional(readOnly = true)
     public List<AlunoDTO> findAll() {
         return alunoRepository.findAll().stream()
-                .map(this::toDTO)
+                .map(this::resumo)
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public AlunoDTO findById(Long id) {
         AlunoModel aluno = alunoRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Aluno não encontrado"));
         return toDTO(aluno);
     }
 
-    // REMOVER este método - não existe mais findByCursoId em Aluno
-    // public List<AlunoDTO> findByCursoId(Long cursoId) {
-    //     return alunoRepository.findByCursoId(cursoId).stream()
-    //             .map(this::toDTO)
-    //             .collect(Collectors.toList());
-    // }
-
+    @Transactional(readOnly = true)
     public List<AlunoDTO> searchByNome(String nome) {
         return alunoRepository.searchByNome(nome).stream()
-                .map(this::toDTO)
+                .map(this::resumo)
                 .collect(Collectors.toList());
+    }
+
+    private void identificar(AlunoModel pessoa, AlunoDTO dados) {
+        Documento doc = Documento.validar(dados.getNacionalidade(), dados.getTipoDocumento(),
+                dados.getCpf(), dados.getNumeroDocumento());
+        boolean duplicado = doc.cpf() != null
+                ? alunoRepository.cpfEmUso(doc.cpf(), pessoa.getId())
+                : alunoRepository.estrangeiroEmUso(doc.tipo(), doc.numero(), pessoa.getId());
+        if (duplicado) throw new IllegalArgumentException("Documento já cadastrado.");
+        pessoa.setTipoDocumento(doc.tipo());
+        pessoa.setCpf(doc.cpf());
+        pessoa.setNumeroDocumento(doc.estrangeiro());
     }
 
     @Transactional
     public AlunoDTO create(AlunoDTO alunoDTO) {
-        // Validações
-        if (alunoDTO.getCpf() != null && !alunoDTO.getCpf().isEmpty() && alunoRepository.existsByCpf(alunoDTO.getCpf())) {
-            throw new RuntimeException("CPF já cadastrado");
-        }
-
         AlunoModel aluno = new AlunoModel();
         aluno.setMatricula(gerarMatricula());
         aluno.setNome(alunoDTO.getNome());
-        aluno.setCpf(alunoDTO.getCpf());
+        identificar(aluno, alunoDTO);
         aluno.setRg(alunoDTO.getRg());
         aluno.setEmail(alunoDTO.getEmail());
         aluno.setTelefone(alunoDTO.getTelefone());
@@ -132,6 +130,7 @@ public class AlunoService {
         aluno.setStatus(AlunoModel.StatusAluno.ATIVO);
 
         AlunoModel saved = alunoRepository.save(aluno);
+        AuditEvents.afterCommit("CREATE", "aluno", saved.getId());
         return toDTO(saved);
     }
 
@@ -141,7 +140,7 @@ public class AlunoService {
                 .orElseThrow(() -> new RuntimeException("Aluno não encontrado"));
 
         if (alunoDTO.getNome() != null) aluno.setNome(alunoDTO.getNome());
-        if (alunoDTO.getCpf() != null) aluno.setCpf(alunoDTO.getCpf());
+        identificar(aluno, alunoDTO);
         if (alunoDTO.getRg() != null) aluno.setRg(alunoDTO.getRg());
         if (alunoDTO.getEmail() != null) aluno.setEmail(alunoDTO.getEmail());
         if (alunoDTO.getTelefone() != null) aluno.setTelefone(alunoDTO.getTelefone());
@@ -158,6 +157,7 @@ public class AlunoService {
         if (alunoDTO.getNomeMae() != null) aluno.setNomeMae(alunoDTO.getNomeMae());
 
         AlunoModel saved = alunoRepository.save(aluno);
+        AuditEvents.afterCommit("UPDATE", "aluno", saved.getId());
         return toDTO(saved);
     }
 
@@ -168,6 +168,7 @@ public class AlunoService {
         
         aluno.setStatus(AlunoModel.StatusAluno.valueOf(status));
         AlunoModel saved = alunoRepository.save(aluno);
+        AuditEvents.afterCommit("STATUS", "aluno", saved.getId());
         return toDTO(saved);
     }
 
@@ -183,5 +184,6 @@ public class AlunoService {
         }
         
         alunoRepository.deleteById(id);
+        AuditEvents.afterCommit("DELETE", "aluno", id);
     }
 }

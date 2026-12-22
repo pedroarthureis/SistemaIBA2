@@ -1,0 +1,35 @@
+# Ambiente local de homologação. Banco isolado, sem conexão com o Neon.
+name: iba-homologacao
+services:
+  banco:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: iba_teste
+      POSTGRES_USER: iba
+      POSTGRES_PASSWORD: ${IBA_TEST_DB_PASSWORD:?Defina IBA_TEST_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iba -d iba_teste"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    volumes:
+      - dados_teste:/var/lib/postgresql/data
+    restart: unless-stopped
+  app:
+    build: .
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      PORT: 8181
+      DB_URL: jdbc:postgresql://banco:5432/iba_teste
+      DB_USER: iba
+      DB_PASSWORD: ${IBA_TEST_DB_PASSWORD:?Defina IBA_TEST_DB_PASSWORD}
+      IBA_ADMIN_USER: ${IBA_ADMIN_USER:?Defina IBA_ADMIN_USER}
+      IBA_ADMIN_PASSWORD: ${IBA_ADMIN_PASSWORD:?Defina IBA_ADMIN_PASSWORD}
+      IBA_PUBLIC_ORIGIN: ${IBA_PUBLIC_ORIGIN:-http://localhost:8181}
+    ports:
+      - "127.0.0.1:8181:8181"
+    restart: unless-stopped
+volumes:
+  dados_teste:
