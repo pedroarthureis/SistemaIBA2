@@ -9,5 +9,6 @@ import java.util.Optional;
 public interface ProfessorRepository extends JpaRepository<ProfessorModel, Long> {
     Optional<ProfessorModel> findByCpf(String cpf);
     boolean existsByCpf(String cpf);
+    boolean existsByCpfAndIdNot(String cpf, Long id);
     Optional<ProfessorModel> findByEmail(String email);
 }

@@ -13,6 +13,45 @@ function formatCPF(cpf) {
     return cpf;
 }
 
+// Valida o CPF pelos dígitos verificadores (mesma regra do servidor)
+function validarCPF(cpf) {
+    const n = String(cpf ?? '').replace(/[.\-\s]/g, '');
+    if (!/^\d{11}$/.test(n) || /^(\d)\1{10}$/.test(n)) return false;
+    const digito = quantidade => {
+        let soma = 0;
+        for (let i = 0; i < quantidade; i++) soma += Number(n[i]) * (quantidade + 1 - i);
+        const resto = soma % 11;
+        return resto < 2 ? 0 : 11 - resto;
+    };
+    return digito(9) === Number(n[9]) && digito(10) === Number(n[10]);
+}
+
+// Retorna a mensagem de erro dos documentos, ou null se estiver tudo certo
+function erroDocumentos({ nacionalidade, cpf, passaporte, rne }) {
+    const estrangeiro = nacionalidade === 'ESTRANGEIRO';
+    if (!estrangeiro && !cpf) return 'CPF é obrigatório para brasileiros!';
+    if (cpf && !validarCPF(cpf)) return 'CPF inválido!';
+    if (estrangeiro && !passaporte?.trim() && !rne?.trim()) return 'Informe o passaporte ou o RNE!';
+    return null;
+}
+
+// Mostra os campos conforme a nacionalidade selecionada
+function atualizarCamposDocumento() {
+    const estrangeiro = document.getElementById('nacionalidade').value === 'ESTRANGEIRO';
+    document.getElementById('cpf').required = !estrangeiro;
+    document.getElementById('cpfLabel').className = estrangeiro ? '' : 'required';
+    document.getElementById('grupoPassaporte').style.display = estrangeiro ? '' : 'none';
+    document.getElementById('grupoRne').style.display = estrangeiro ? '' : 'none';
+}
+
+// Documento principal para listas e detalhes
+function formatarDocumento(pessoa) {
+    if (pessoa.cpf) return formatCPF(pessoa.cpf);
+    if (pessoa.passaporte) return `Passaporte ${pessoa.passaporte}`;
+    if (pessoa.rne) return `RNE ${pessoa.rne}`;
+    return '-';
+}
+
 // Formatar telefone
 function formatTelefone(telefone) {
     const value = telefone.replace(/\D/g, '');

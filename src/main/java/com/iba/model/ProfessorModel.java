@@ -21,8 +21,14 @@ public class ProfessorModel {
     @Column(nullable = false)
     private String nome;
 
-    @Column(nullable = false, unique = true)
+    @Column(unique = true)
     private String cpf;
+
+    private String nacionalidade;
+
+    private String passaporte;
+
+    private String rne;
 
     private String rg;
     

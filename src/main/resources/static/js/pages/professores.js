@@ -27,7 +27,7 @@ function renderizarProfessores(professores) {
         tr.innerHTML = `
             <td>${prof.id}</td>
             <td><strong>${escapeHtml(prof.nome)}</strong></td>
-            <td>${escapeHtml(formatCPF(prof.cpf))}</td>
+            <td>${escapeHtml(formatarDocumento(prof))}</td>
             <td>${escapeHtml(prof.area || 'Não informada')}</td>
             <td><span class="status-badge ${getStatusClass(prof.status)}">${escapeHtml(prof.status || 'ATIVO')}</span></td>
             <td class="actions">
@@ -68,19 +68,17 @@ async function salvarProfessor(event) {
     let cpf = document.getElementById('cpf').value;
     cpf = cpf.replace(/\D/g, '');
     
-    if (!document.getElementById('nome').value || !cpf) {
-        showAlert('Preencha nome e CPF!', 'error');
-        return;
-    }
-    
-    if (cpf.length !== 11) {
-        showAlert('CPF inválido! Digite 11 números.', 'error');
+    if (!document.getElementById('nome').value) {
+        showAlert('Preencha o nome!', 'error');
         return;
     }
     
     const professorData = {
         nome: document.getElementById('nome').value,
         cpf: cpf,
+        nacionalidade: document.getElementById('nacionalidade').value,
+        passaporte: document.getElementById('passaporte').value,
+        rne: document.getElementById('rne').value,
         rg: document.getElementById('rg').value,
         email: document.getElementById('email').value,
         telefone: document.getElementById('telefone').value,
@@ -96,6 +94,12 @@ async function salvarProfessor(event) {
         especializacao: document.getElementById('especializacao').value,
         dataContratacao: document.getElementById('dataContratacao').value
     };
+    
+    const erro = erroDocumentos(professorData);
+    if (erro) {
+        showAlert(erro, 'error');
+        return;
+    }
     
     try {
         if (id) {
@@ -117,7 +121,11 @@ async function editarProfessor(id) {
         const prof = await ProfessorAPI.getById(id);
         document.getElementById('editProfessorId').value = prof.id;
         document.getElementById('nome').value = prof.nome || '';
-        document.getElementById('cpf').value = prof.cpf || '';
+        document.getElementById('cpf').value = formatCPF(prof.cpf || '');
+        document.getElementById('nacionalidade').value = prof.nacionalidade || 'BRASILEIRO';
+        document.getElementById('passaporte').value = prof.passaporte || '';
+        document.getElementById('rne').value = prof.rne || '';
+        atualizarCamposDocumento();
         document.getElementById('rg').value = prof.rg || '';
         document.getElementById('email').value = prof.email || '';
         document.getElementById('telefone').value = prof.telefone || '';
@@ -147,7 +155,7 @@ async function verProfessor(id) {
             <div class="form-grid">
                 <div><strong>ID:</strong><br>${prof.id}</div>
                 <div><strong>Nome:</strong><br>${escapeHtml(prof.nome)}</div>
-                <div><strong>CPF:</strong><br>${escapeHtml(formatCPF(prof.cpf))}</div>
+                <div><strong>Documento:</strong><br>${escapeHtml(formatarDocumento(prof))}</div>
                 <div><strong>RG:</strong><br>${escapeHtml(prof.rg || '-')}</div>
                 <div><strong>Email:</strong><br>${escapeHtml(prof.email || '-')}</div>
                 <div><strong>Telefone:</strong><br>${escapeHtml(prof.telefone || '-')}</div>
@@ -194,6 +202,7 @@ async function buscarCepProfessor() {
 function limparFormProfessor() {
     document.getElementById('editProfessorId').value = '';
     document.getElementById('professorForm').reset();
+    atualizarCamposDocumento();
 }
 
 function fecharModal(modalId) {
@@ -206,6 +215,7 @@ Object.assign(window, { carregarProfessores, buscarProfessores, salvarProfessor,
 
 // Event Listeners
 document.getElementById('professorForm').addEventListener('submit', salvarProfessor);
+document.getElementById('nacionalidade').addEventListener('change', () => atualizarCamposDocumento());
 document.getElementById('cpf').addEventListener('input', (e) => { e.target.value = formatCPF(e.target.value); });
 document.getElementById('telefone').addEventListener('input', (e) => { e.target.value = formatTelefone(e.target.value); });
 document.getElementById('cep').addEventListener('input', (e) => { e.target.value = formatCEP(e.target.value); });

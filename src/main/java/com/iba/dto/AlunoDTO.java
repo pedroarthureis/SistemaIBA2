@@ -13,6 +13,9 @@ public class AlunoDTO {
     private String matricula;
     private String nome;
     private String cpf;
+    private String nacionalidade;
+    private String passaporte;
+    private String rne;
     private String rg;
     private String email;
     private String telefone;
