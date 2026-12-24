@@ -18,6 +18,7 @@ public interface AlunoRepository extends JpaRepository<AlunoModel, Long> {
     List<AlunoModel> findByStatus(AlunoModel.StatusAluno status);
     boolean existsByMatricula(String matricula);
     boolean existsByCpf(String cpf);
+    boolean existsByCpfAndIdNot(String cpf, Long id);
     
     @Query("SELECT a FROM AlunoModel a WHERE a.nome LIKE %:nome%")
     List<AlunoModel> searchByNome(@Param("nome") String nome);

@@ -3,6 +3,8 @@ package com.iba.service;
 import com.iba.dto.ProfessorDTO;
 import com.iba.model.ProfessorModel;
 import com.iba.repository.ProfessorRepository;
+import com.iba.validation.DocumentoValidator;
+import com.iba.validation.DocumentoValidator.Documentos;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,9 @@ public class ProfessorService {
         dto.setId(professor.getId());
         dto.setNome(professor.getNome());
         dto.setCpf(professor.getCpf());
+        dto.setNacionalidade(professor.getNacionalidade() != null ? professor.getNacionalidade() : DocumentoValidator.BRASILEIRO);
+        dto.setPassaporte(professor.getPassaporte());
+        dto.setRne(professor.getRne());
         dto.setRg(professor.getRg());
         dto.setEmail(professor.getEmail());
         dto.setTelefone(professor.getTelefone());
@@ -54,13 +59,15 @@ public class ProfessorService {
 
     @Transactional
     public ProfessorDTO create(ProfessorDTO professorDTO) {
-        if (professorRepository.existsByCpf(professorDTO.getCpf())) {
-            throw new RuntimeException("Já existe um professor com este CPF");
+        Documentos doc = DocumentoValidator.validar(professorDTO.getNacionalidade(), professorDTO.getCpf(),
+                professorDTO.getPassaporte(), professorDTO.getRne());
+        if (doc.cpf() != null && professorRepository.existsByCpf(doc.cpf())) {
+            throw new IllegalArgumentException("Já existe um professor com este CPF");
         }
 
         ProfessorModel professor = new ProfessorModel();
         professor.setNome(professorDTO.getNome());
-        professor.setCpf(professorDTO.getCpf());
+        aplicarDocumentos(professor, doc);
         professor.setRg(professorDTO.getRg());
         professor.setEmail(professorDTO.getEmail());
         professor.setTelefone(professorDTO.getTelefone());
@@ -86,8 +93,18 @@ public class ProfessorService {
         ProfessorModel professor = professorRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Professor não encontrado"));
 
+        // Valida o resultado final (dados novos + já salvos) antes de alterar a entidade
+        Documentos doc = DocumentoValidator.validar(
+                valorFinal(professorDTO.getNacionalidade(), professor.getNacionalidade()),
+                valorFinal(professorDTO.getCpf(), professor.getCpf()),
+                valorFinal(professorDTO.getPassaporte(), professor.getPassaporte()),
+                valorFinal(professorDTO.getRne(), professor.getRne()));
+        if (doc.cpf() != null && professorRepository.existsByCpfAndIdNot(doc.cpf(), id)) {
+            throw new IllegalArgumentException("Já existe um professor com este CPF");
+        }
+        aplicarDocumentos(professor, doc);
+
         if (professorDTO.getNome() != null) professor.setNome(professorDTO.getNome());
-        if (professorDTO.getCpf() != null) professor.setCpf(professorDTO.getCpf());
         if (professorDTO.getRg() != null) professor.setRg(professorDTO.getRg());
         if (professorDTO.getEmail() != null) professor.setEmail(professorDTO.getEmail());
         if (professorDTO.getTelefone() != null) professor.setTelefone(professorDTO.getTelefone());
@@ -105,6 +122,17 @@ public class ProfessorService {
 
         ProfessorModel saved = professorRepository.save(professor);
         return toDTO(saved);
+    }
+
+    private static String valorFinal(String novo, String atual) {
+        return novo != null ? novo : atual;
+    }
+
+    private static void aplicarDocumentos(ProfessorModel professor, Documentos doc) {
+        professor.setNacionalidade(doc.nacionalidade());
+        professor.setCpf(doc.cpf());
+        professor.setPassaporte(doc.passaporte());
+        professor.setRne(doc.rne());
     }
 
     @Transactional

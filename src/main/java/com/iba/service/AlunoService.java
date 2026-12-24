@@ -5,6 +5,8 @@ import com.iba.dto.CursoDTO;
 import com.iba.model.AlunoModel;
 import com.iba.model.MatriculaModel;  // ← ADICIONAR ESTE IMPORT
 import com.iba.repository.AlunoRepository;
+import com.iba.validation.DocumentoValidator;
+import com.iba.validation.DocumentoValidator.Documentos;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,9 @@ public class AlunoService {
         dto.setMatricula(aluno.getMatricula());
         dto.setNome(aluno.getNome());
         dto.setCpf(aluno.getCpf());
+        dto.setNacionalidade(aluno.getNacionalidade() != null ? aluno.getNacionalidade() : DocumentoValidator.BRASILEIRO);
+        dto.setPassaporte(aluno.getPassaporte());
+        dto.setRne(aluno.getRne());
         dto.setRg(aluno.getRg());
         dto.setEmail(aluno.getEmail());
         dto.setTelefone(aluno.getTelefone());
@@ -106,15 +111,16 @@ public class AlunoService {
 
     @Transactional
     public AlunoDTO create(AlunoDTO alunoDTO) {
-        // Validações
-        if (alunoDTO.getCpf() != null && !alunoDTO.getCpf().isEmpty() && alunoRepository.existsByCpf(alunoDTO.getCpf())) {
-            throw new RuntimeException("CPF já cadastrado");
+        Documentos doc = DocumentoValidator.validar(alunoDTO.getNacionalidade(), alunoDTO.getCpf(),
+                alunoDTO.getPassaporte(), alunoDTO.getRne());
+        if (doc.cpf() != null && alunoRepository.existsByCpf(doc.cpf())) {
+            throw new IllegalArgumentException("CPF já cadastrado");
         }
 
         AlunoModel aluno = new AlunoModel();
         aluno.setMatricula(gerarMatricula());
         aluno.setNome(alunoDTO.getNome());
-        aluno.setCpf(alunoDTO.getCpf());
+        aplicarDocumentos(aluno, doc);
         aluno.setRg(alunoDTO.getRg());
         aluno.setEmail(alunoDTO.getEmail());
         aluno.setTelefone(alunoDTO.getTelefone());
@@ -140,8 +146,18 @@ public class AlunoService {
         AlunoModel aluno = alunoRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Aluno não encontrado"));
 
+        // Valida o resultado final (dados novos + já salvos) antes de alterar a entidade
+        Documentos doc = DocumentoValidator.validar(
+                valorFinal(alunoDTO.getNacionalidade(), aluno.getNacionalidade()),
+                valorFinal(alunoDTO.getCpf(), aluno.getCpf()),
+                valorFinal(alunoDTO.getPassaporte(), aluno.getPassaporte()),
+                valorFinal(alunoDTO.getRne(), aluno.getRne()));
+        if (doc.cpf() != null && alunoRepository.existsByCpfAndIdNot(doc.cpf(), id)) {
+            throw new IllegalArgumentException("CPF já cadastrado");
+        }
+        aplicarDocumentos(aluno, doc);
+
         if (alunoDTO.getNome() != null) aluno.setNome(alunoDTO.getNome());
-        if (alunoDTO.getCpf() != null) aluno.setCpf(alunoDTO.getCpf());
         if (alunoDTO.getRg() != null) aluno.setRg(alunoDTO.getRg());
         if (alunoDTO.getEmail() != null) aluno.setEmail(alunoDTO.getEmail());
         if (alunoDTO.getTelefone() != null) aluno.setTelefone(alunoDTO.getTelefone());
@@ -169,6 +185,17 @@ public class AlunoService {
         aluno.setStatus(AlunoModel.StatusAluno.valueOf(status));
         AlunoModel saved = alunoRepository.save(aluno);
         return toDTO(saved);
+    }
+
+    private static String valorFinal(String novo, String atual) {
+        return novo != null ? novo : atual;
+    }
+
+    private static void aplicarDocumentos(AlunoModel aluno, Documentos doc) {
+        aluno.setNacionalidade(doc.nacionalidade());
+        aluno.setCpf(doc.cpf());
+        aluno.setPassaporte(doc.passaporte());
+        aluno.setRne(doc.rne());
     }
 
     @Transactional

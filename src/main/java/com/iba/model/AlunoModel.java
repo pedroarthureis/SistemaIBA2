@@ -28,6 +28,12 @@ public class AlunoModel {
     @Column(unique = true)
     private String cpf;
 
+    private String nacionalidade;
+
+    private String passaporte;
+
+    private String rne;
+
     private String rg;
     
     private String email;
